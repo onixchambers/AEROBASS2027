@@ -5,7 +5,7 @@
 <!-- This site is hosted on Netlify. Anyone can build and deploy a site
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=8c06bd20-3d01-4f1e-9936-6926c4ae3c73
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>AeroBas3.0</title>
 <meta name="theme-color" content="#0c2340">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,6 +22,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -70,7 +71,8 @@
   .flight-info-grid label { font-size: 0.85em; color: #aebcd4; }
   .flight-info-grid input { width: 100%; padding: 6px; background: #091c33; border: 1px solid #13345c; color: #ffffff; border-radius: 6px; font-size: 0.9em; }
   .action-bar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 15px; padding: 10px; background: rgba(12, 35, 64, 0.95); border-radius: 12px; border: 1px solid #13345c; }
-  .action-btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s; }
+  .action-btn { padding: 10px 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 0.9em; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .action-bar .action-btn { width: 155px; height: 42px; text-align: center; }
   .btn-jpg { background: #0033cc; color: #ffffff; }
   .btn-pdf { background: #004080; color: #ffffff; }
   .btn-png { background: #0066cc; color: #ffffff; }
@@ -729,6 +731,8 @@
     .seat-comments { min-height: 40px !important; padding: 4px !important; font-size: 0.78em !important; }
     .block-toggle { width: 22px !important; height: 22px !important; font-size: 0.65em !important; }
     .wakeup-btn { padding: 4px 4px !important; font-size: 0.72em !important; }
+    .action-bar { gap: 8px !important; }
+    .action-bar .action-btn { width: calc(50% - 4px) !important; height: 40px !important; padding: 8px 6px !important; font-size: 0.85em !important; }
   }
   .zoom-controls-float { position: fixed; bottom: 14px; right: 14px; z-index: 10050; display: flex; align-items: center; gap: 4px; background: rgba(9, 28, 51, 0.92); border: 1px solid #1c4575; border-radius: 999px; padding: 4px 6px; box-shadow: 0 4px 14px rgba(0,0,0,0.6); }
   .zoom-ctrl-btn { background: #13345c; color: #60c0ff; border: 1px solid #1c4575; border-radius: 50%; width: 28px; height: 28px; font-size: 15px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; padding: 0; }
@@ -817,6 +821,7 @@
     <button class="action-btn btn-png" onclick="exportAs('png')">🖼️ Guardar PNG</button>
     <label class="action-btn btn-ocr">📷 Cargar OCR <input type="file" accept="image/jpeg, image/png, image/jpg" class="hidden-input" id="jpg-ocr-input" onchange="handleOcrJpg(this)"></label>
     <button class="action-btn btn-new" onclick="newFlight()">✈️ Nuevo Vuelo</button>
+    <button class="action-btn" onclick="triggerAddPdf()" style="background: #0055aa; color: #ffffff;">📄 PDF</button>
     <button class="action-btn" id="btnInstallApp" style="background: rgb(24, 68, 112); color: rgb(255, 255, 255); display: inline-flex;" onclick="installPWA()">📲 Instalar App</button>
   </div>
 
@@ -1243,6 +1248,7 @@
         <label>Destino:</label><input type="text" id="flightDest" oninput="saveLocalData()" placeholder="Ciudad">
         <label>Nº de Vuelo:</label><input type="text" id="flightNumber" oninput="saveLocalData()" placeholder="Ej: CM-123">
         <label>Matrícula:</label><input type="text" id="flightHP" oninput="saveLocalData()" placeholder="Matrícula">
+        <label>Categoría de Vuelo:</label><input type="text" id="flightCategory" oninput="saveLocalData()" placeholder="Ej: A+">
       </div>
     </div>
     </div>
@@ -1291,6 +1297,7 @@
     <button class="action-btn btn-pdf" onclick="exportAs('pdf')">📄 Guardar PDF</button>
     <button class="action-btn btn-png" onclick="exportAs('png')">🖼️ Guardar PNG</button>
     <button class="action-btn btn-new" onclick="newFlight()">✈️ Nuevo Vuelo</button>
+    <button class="action-btn" onclick="triggerAddPdf()" style="background: #0055aa; color: #ffffff;">📄 PDF</button>
   </div>
 </div> <!-- FIN SECCIÓN JEFE DE CABINA -->
 
@@ -2148,6 +2155,7 @@
     <button class="action-btn btn-png" onclick="exportAs('png')">🖼️ Guardar PNG</button>
     <label class="action-btn btn-ocr">📷 Cargar OCR <input type="file" accept="image/jpeg, image/png, image/jpg" class="hidden-input" id="jpg-ocr-input2" onchange="handleOcrJpg(this)"></label>
     <button class="action-btn btn-new" onclick="newFlight()">✈️ Nuevo Vuelo</button>
+    <button class="action-btn" onclick="triggerAddPdf()" style="background: #0055aa; color: #ffffff;">📄 PDF</button>
   </div>
 
   <div class="panel inventory-panel">
@@ -2487,6 +2495,33 @@
 
 <div class="lightbox-overlay" id="lightbox" onclick="closeLightbox()"><button class="lightbox-close" onclick="closeLightbox()">✕ Cerrar</button><img id="lightboxImg" src="https://aerobass20.netlify.app/" alt="Imagen ampliada"></div>
 
+<div class="lightbox-overlay" id="pdfViewerModal" onclick="closePdfViewer()" style="flex-direction: column; padding: 8px; gap: 8px;">
+  <div onclick="event.stopPropagation()" style="width: 98vw; max-width: 1180px; height: 94vh; background: #0c2340; border: 2px solid #1c4575; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.9);">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: #091c33; border-bottom: 1px solid #1c4575; flex-wrap: wrap;">
+      <span id="pdfViewerTitle" style="color: #60c0ff; font-weight: bold; font-size: 0.9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px;">📄 Patrón de Servicio PDF</span>
+      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;">
+        <button type="button" onclick="jumpToPdfRouteHome('outbound')" style="background: #0055aa; color: #ffffff; border: 1px solid #60c0ff; border-radius: 6px; padding: 5px 10px; font-size: 0.8em; font-weight: bold; cursor: pointer;" title="Ir a ¿Hacia dónde vuelas hoy? (PTY-STN)">🛫 ¿Hacia dónde?</button>
+        <button type="button" onclick="jumpToPdfRouteHome('inbound')" style="background: #0055aa; color: #ffffff; border: 1px solid #60c0ff; border-radius: 6px; padding: 5px 10px; font-size: 0.8em; font-weight: bold; cursor: pointer;" title="Ir a ¿Desde dónde vuelas hoy? (STN-PTY)">🛬 ¿Desde dónde?</button>
+        <div style="display: inline-flex; align-items: center; gap: 4px; background: #061224; border: 1px solid #1c4575; border-radius: 6px; padding: 2px 6px;">
+          <button type="button" onclick="changePdfPage(-1)" style="background: none; border: none; color: #60c0ff; font-weight: bold; cursor: pointer; padding: 2px 6px; font-size: 0.9em;">◀</button>
+          <span id="pdfPageIndicator" style="color: #aebcd4; font-family: monospace; font-size: 0.82em; min-width: 58px; text-align: center;">1 / 1</span>
+          <button type="button" onclick="changePdfPage(1)" style="background: none; border: none; color: #60c0ff; font-weight: bold; cursor: pointer; padding: 2px 6px; font-size: 0.9em;">▶</button>
+        </div>
+        <button type="button" onclick="captureCurrentPdfMenuBC()" style="background: #13345c; color: #60c0ff; border: 1px solid #60c0ff; border-radius: 6px; padding: 5px 10px; font-size: 0.8em; font-weight: bold; cursor: pointer;" title="Capturar manualmente la sección Clase Ejecutiva de esta página">📸 Capturar BC</button>
+        <a id="pdfViewerDownload" href="#" target="_blank" download="documento.pdf" style="background: #0066cc; color: #ffffff; text-decoration: none; padding: 5px 10px; border-radius: 6px; font-size: 0.8em; font-weight: bold;">📥 PDF</a>
+        <button type="button" onclick="closePdfViewer()" style="background: #1c4575; color: #ffffff; border: 1px solid #60c0ff; border-radius: 6px; padding: 5px 10px; font-size: 0.8em; font-weight: bold; cursor: pointer;">✕ Cerrar</button>
+      </div>
+    </div>
+    <div id="pdfAutoStatusBar" style="display: none; padding: 7px 12px; background: #0a2e1c; color: #7dffb3; border-bottom: 1px solid #2a8a3a; font-size: 0.85em; font-weight: bold; text-align: center;"></div>
+    <div id="pdfCanvasStage" style="flex: 1; width: 100%; overflow: auto; background: #061224; display: flex; align-items: flex-start; justify-content: center; padding: 12px;">
+      <div id="pdfPageStage" style="position: relative; display: inline-block; background: #ffffff; border-radius: 6px; box-shadow: 0 6px 25px rgba(0,0,0,0.75);">
+        <canvas id="pdfRenderCanvas" style="display: block; max-width: 100%; height: auto;"></canvas>
+        <div id="pdfLinkLayer" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: auto;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="paxDeplaneEditModal" onclick="if(event.target===this) closePaxDeplaneEditModal()" style="align-items: center; justify-content: center;">
   <div style="background: #0c2340; border: 2px solid #1c4575; border-radius: 12px; padding: 18px; width: 90%; max-width: 340px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);" onclick="event.stopPropagation()">
     <h3 style="color: #60c0ff; margin-bottom: 12px; font-size: 1.05em; text-align: center; border-bottom: 1px solid #13345c; padding-bottom: 8px;">⏱️ Corregir Tiempos PAX</h3>
@@ -2791,6 +2826,8 @@ let iceTotals = {1:{}, 2:{}};
 let seatData = {};
 let currentModal = null;
 let imageSlots = {1: null, 2: null, 3: null};
+let pdfSlots = {1: null};
+let activePdfBlobUrl = null;
 let delayTimers = {
   dep: { active: false, startTime: null, interval: null, lastTrigger: 0, pauseTime: 0, manuallyReset: false },
   arr: { active: false, startTime: null, interval: null, lastTrigger: 0, pauseTime: 0, manuallyReset: false }
@@ -3060,6 +3097,7 @@ function saveLocalData() {
       dest: document.getElementById('flightDest').value,
       number: document.getElementById('flightNumber').value,
       hp: document.getElementById('flightHP').value,
+      category: document.getElementById('flightCategory') ? document.getElementById('flightCategory').value : '',
       departureTime: document.getElementById('flightDepartureTime') ? document.getElementById('flightDepartureTime').value : '',
       arrivalTime: document.getElementById('flightArrivalTime') ? document.getElementById('flightArrivalTime').value : '',
     },
@@ -3085,6 +3123,7 @@ function saveLocalData() {
     mealNames: mealNames,
     times: times,
     imageSlots: imageSlots,
+    pdfSlots: pdfSlots,
     delayTimers: {
       dep: { active: delayTimers.dep.active, startTime: delayTimers.dep.startTime, lastTrigger: delayTimers.dep.lastTrigger, pauseTime: delayTimers.dep.pauseTime, manuallyReset: !!delayTimers.dep.manuallyReset },
       arr: { active: delayTimers.arr.active, startTime: delayTimers.arr.startTime, lastTrigger: delayTimers.arr.lastTrigger, pauseTime: delayTimers.arr.pauseTime, manuallyReset: !!delayTimers.arr.manuallyReset }
@@ -3096,7 +3135,20 @@ function saveLocalData() {
       alerted10: !!paxDeplaneTimer.alerted10
     }
   };
-  appStoreSet('flight_passenger_data', JSON.stringify(dataToSave));
+  // Guardar solo metadatos ligeros de PDF en localStorage; los binarios grandes viven en IndexedDB
+  const lightPdfs = {};
+  Object.keys(pdfSlots).forEach(k => {
+    const p = pdfSlots[k];
+    lightPdfs[k] = p ? { name: p.name, size: p.size, hasStoredBytes: true } : null;
+  });
+  dataToSave.pdfSlots = lightPdfs;
+  const serialized = JSON.stringify(dataToSave);
+  try {
+    appStoreSet('flight_passenger_data', serialized);
+  } catch (e) {
+    const fallbackData = Object.assign({}, dataToSave, { pdfSlots: {1: null} });
+    appStoreSet('flight_passenger_data', JSON.stringify(fallbackData));
+  }
 }
 
 function loadLocalData() {
@@ -3122,6 +3174,7 @@ function loadLocalData() {
         document.getElementById('flightDest').value = data.flightInfo.dest || '';
         document.getElementById('flightNumber').value = data.flightInfo.number || '';
         document.getElementById('flightHP').value = data.flightInfo.hp || '';
+        if (document.getElementById('flightCategory')) document.getElementById('flightCategory').value = data.flightInfo.category || '';
         if (document.getElementById('flightDepartureTime')) {
           document.getElementById('flightDepartureTime').value = data.flightInfo.departureTime || '';
         }
@@ -3185,6 +3238,9 @@ function loadLocalData() {
       }
       if (data.imageSlots) {
         imageSlots = data.imageSlots;
+      }
+      if (data.pdfSlots) {
+        pdfSlots = data.pdfSlots;
       }
       renderImageSlots();
     } catch (e) {
@@ -3262,6 +3318,7 @@ function newFlight() {
     document.getElementById('flightDest').value = '';
     document.getElementById('flightNumber').value = '';
     document.getElementById('flightHP').value = '';
+    if (document.getElementById('flightCategory')) document.getElementById('flightCategory').value = '';
     if (document.getElementById('announcementsArea')) document.getElementById('announcementsArea').value = '';
     if (document.getElementById('observationsArea')) document.getElementById('observationsArea').value = '';
     if (document.getElementById('preferPaxArea')) document.getElementById('preferPaxArea').value = '';
@@ -3321,6 +3378,7 @@ function newFlight() {
     });
     
     imageSlots = {1: null, 2: null, 3: null};
+    // Mantener el PDF mensual del Patrón de Servicio cargado para los siguientes vuelos del mes
     renderImageSlots();
 
     recalculateTotals();
@@ -3405,7 +3463,782 @@ function renderImageSlots() {
     }
   });
 
+  const pdfKeys = Object.keys(pdfSlots).map(Number);
+  const maxPdfSlot = Math.max(1, ...pdfKeys);
+  for (let i = 1; i <= maxPdfSlot; i++) {
+    if (pdfSlots[i] === undefined) pdfSlots[i] = null;
+  }
+  const pdfNums = Object.keys(pdfSlots).map(Number).sort((a, b) => a - b);
+
+  pdfNums.forEach(num => {
+    const pdfObj = pdfSlots[num];
+    const isExtraPdf = num > 1;
+    const badgeLabel = isExtraPdf ? `PDF #${num}` : 'PDF';
+    if (pdfObj && (pdfObj.bytes || pdfObj.dataUrl || pdfObj.name)) {
+      const safeName = (pdfObj.name || 'Documento.pdf').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const sizeTxt = pdfObj.size ? (pdfObj.size >= 1048576 ? (pdfObj.size / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(pdfObj.size / 1024)) + ' KB') : '';
+      html += `
+        <div class="image-slot has-image" id="pdfSlot${num}" style="border-color: #1c4575; padding: 34px 12px 12px; gap: 8px; text-align: center;">
+          <span class="slot-number" style="background: #0055aa; color: #ffffff;">${badgeLabel}</span>
+          <div style="position: absolute; top: 6px; right: 8px; display: flex; gap: 4px; z-index: 5;">
+            <button class="remove-btn" onclick="resetPdfSlot(${num})" title="Quitar PDF" style="position:static;">✕</button>
+            ${isExtraPdf ? `<button class="remove-btn" onclick="removePdfSlot(${num})" title="Eliminar ranura PDF" style="position:static; background:#1c4575; color:#fff;">🗑️</button>` : ''}
+          </div>
+          <div style="font-size: 2.6em; line-height: 1; cursor: pointer;" onclick="openPdfViewer(${num})">📄</div>
+          <div style="font-size: 0.85em; color: #ffffff; font-weight: bold; word-break: break-word; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${safeName}</div>
+          ${sizeTxt ? `<div style="font-size: 0.75em; color: #aebcd4;">${sizeTxt}</div>` : ''}
+          <button type="button" onclick="openPdfViewer(${num})" style="background: #0066cc; color: #ffffff; border: 1px solid #60c0ff; border-radius: 6px; padding: 6px 14px; font-size: 0.82em; font-weight: bold; cursor: pointer; margin-top: 2px;">👁️ Abrir Patrón PDF</button>
+        </div>`;
+    } else {
+      html += `
+        <div class="image-slot" id="pdfSlot${num}" style="border-color: #1c4575;">
+          <span class="slot-number" style="background: #0055aa; color: #ffffff;">${badgeLabel}</span>
+          ${isExtraPdf ? `<button class="remove-btn" onclick="removePdfSlot(${num})" title="Eliminar ranura PDF" style="position:absolute; top:6px; right:8px; background:#1c4575; color:#fff; z-index:5;">🗑️</button>` : ''}
+          <div class="upload-label" onclick="document.getElementById('pdfInput${num}').click()">
+            <div class="icon">📄</div>
+            <div>Haga clic para agregar PDF</div>
+          </div>
+          <input type="file" accept="application/pdf,.pdf" class="upload-input" id="pdfInput${num}" onchange="loadPdf(this, ${num})">
+        </div>`;
+    }
+  });
+
   container.innerHTML = html;
+}
+
+// --- ALMACENAMIENTO BINARIO INDEXEDDB PARA PDF MENSUALES (8MB - 30MB+) ---
+const PDF_IDB_NAME = 'aerobass_pdf_store_v1';
+const PDF_IDB_STORE = 'pdfs';
+
+function openPdfIdb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error('IndexedDB no disponible'));
+    const req = indexedDB.open(PDF_IDB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(PDF_IDB_STORE)) {
+        db.createObjectStore(PDF_IDB_STORE, { keyPath: 'slotNum' });
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = (e) => reject(e.target.error);
+  });
+}
+
+async function idbSavePdf(slotNum, pdfRecord) {
+  try {
+    const db = await openPdfIdb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PDF_IDB_STORE, 'readwrite');
+      tx.objectStore(PDF_IDB_STORE).put({
+        slotNum: Number(slotNum),
+        name: pdfRecord.name,
+        size: pdfRecord.size,
+        bytes: pdfRecord.bytes
+      });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = (e) => { db.close(); reject(e.target.error); };
+    });
+  } catch (err) {
+    console.warn('No se pudo guardar PDF en IndexedDB:', err);
+  }
+}
+
+async function idbDeletePdf(slotNum) {
+  try {
+    const db = await openPdfIdb();
+    return new Promise((resolve) => {
+      const tx = db.transaction(PDF_IDB_STORE, 'readwrite');
+      tx.objectStore(PDF_IDB_STORE).delete(Number(slotNum));
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); resolve(); };
+    });
+  } catch (err) {}
+}
+
+async function restorePdfsFromIndexedDB() {
+  try {
+    const db = await openPdfIdb();
+    const records = await new Promise((resolve) => {
+      const tx = db.transaction(PDF_IDB_STORE, 'readonly');
+      const req = tx.objectStore(PDF_IDB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => resolve([]);
+    });
+    db.close();
+    if (records.length > 0) {
+      records.forEach(rec => {
+        if (rec && rec.slotNum && rec.bytes) {
+          pdfSlots[rec.slotNum] = {
+            name: rec.name,
+            size: rec.size,
+            bytes: rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes)
+          };
+        }
+      });
+      renderImageSlots();
+    }
+  } catch (err) {}
+}
+
+function triggerAddPdf() {
+  const pdfNums = Object.keys(pdfSlots).map(Number).sort((a, b) => a - b);
+  let targetNum = pdfNums.find(n => !pdfSlots[n] || (!pdfSlots[n].bytes && !pdfSlots[n].dataUrl));
+  if (!targetNum) {
+    targetNum = (pdfNums.length > 0 ? Math.max(...pdfNums) : 0) + 1;
+    pdfSlots[targetNum] = null;
+    renderImageSlots();
+  }
+  setTimeout(() => {
+    const input = document.getElementById(`pdfInput${targetNum}`);
+    if (input) input.click();
+  }, 60);
+}
+
+function loadPdf(input, slotNum) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+    alert('Por favor seleccione un archivo PDF válido.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const bytes = new Uint8Array(e.target.result);
+    pdfSlots[slotNum] = {
+      name: file.name,
+      size: file.size,
+      bytes: bytes
+    };
+    await idbSavePdf(slotNum, pdfSlots[slotNum]);
+    saveLocalData();
+    renderImageSlots();
+    openPdfViewer(slotNum);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function resetPdfSlot(slotNum) {
+  pdfSlots[slotNum] = null;
+  idbDeletePdf(slotNum);
+  saveLocalData();
+  renderImageSlots();
+}
+
+function removePdfSlot(slotNum) {
+  if (confirm(`¿Desea eliminar la ranura PDF #${slotNum}?`)) {
+    delete pdfSlots[slotNum];
+    idbDeletePdf(slotNum);
+    saveLocalData();
+    renderImageSlots();
+  }
+}
+
+function dataUrlToUint8Array(dataUrl) {
+  const parts = dataUrl.split(',');
+  const bstr = atob(parts[1]);
+  const u8arr = new Uint8Array(bstr.length);
+  for (let i = 0; i < bstr.length; i++) u8arr[i] = bstr.charCodeAt(i);
+  return u8arr;
+}
+
+// --- MOTOR INTERACTIVO PDF.JS + AUTOMATIZACIÓN PATRÓN DE SERVICIO MENSUAL ---
+let activePdfDoc = null;
+let activePdfPageNum = 1;
+let activeCopaPdfIndex = null;
+let pdfRenderToken = 0;
+
+function showPdfStatus(msg, isError) {
+  const bar = document.getElementById('pdfAutoStatusBar');
+  if (!bar) return;
+  if (!msg) {
+    bar.style.display = 'none';
+    return;
+  }
+  bar.style.display = 'block';
+  bar.style.background = isError ? '#4a1218' : '#0a2e1c';
+  bar.style.color = isError ? '#ffb3b8' : '#7dffb3';
+  bar.style.borderBottomColor = isError ? '#c62828' : '#2a8a3a';
+  bar.textContent = msg;
+}
+
+function normalizeCopaCategoryToken(str) {
+  if (!str) return null;
+  const s = str.trim().replace(/\s+/g, ' ');
+  if (/^(?:Vuelos?\s+)?BB\s*corto\b|^BBC\b/i.test(s)) return 'BB CORTO';
+  if (/^(?:Vuelos?\s+)?BB\s*largo\b|^BBL\b/i.test(s)) return 'BB LARGO';
+  if (/^(?:Vuelos?\s+)?A\s*corto\b|^AC\b/i.test(s)) return 'A CORTO';
+  if (/^(?:Vuelos?\s+)?A\s*largo\b|^AL\b/i.test(s)) return 'AL';
+  if (/^(?:Vuelos?\s+)?A\+(?:\s|$|-)/i.test(s)) return 'A+';
+  if (/^(?:Vuelos?\s+)?B\+(?:\s|$|-)/i.test(s)) return 'B+';
+  if (/^(?:Vuelos?\s+)?B(?:\s+\d|\s*-|\s*$)/i.test(s)) return 'B';
+  if (/^(?:Vuelos?\s+)?E(?:\s+\d|\s*-|\s*$)/i.test(s)) return 'E';
+  return null;
+}
+
+function extractCategoryFromPageText(text) {
+  if (!text) return null;
+  if (/Vuelos?\s+A\s+largo\s+y\s+A\+|Vuelos?\s+AL\s+y\s+A\+/i.test(text)) return null;
+  if (/\bVuelos?\s+BB\s*corto\b|\bVuelos?\s+BBC\b/i.test(text)) return 'BB CORTO';
+  if (/\bVuelos?\s+BB\s*largo\b|\bVuelos?\s+BBL\b/i.test(text)) return 'BB LARGO';
+  if (/\bVuelos?\s+A\s*corto\b|\bVuelos?\s+AC\b/i.test(text)) return 'A CORTO';
+  if (/\bVuelos?\s+A\s*largo\b|\bVuelos?\s+AL\b/i.test(text)) return 'AL';
+  if (/\bVuelos?\s+A\+(?:\s|-|$)/i.test(text)) return 'A+';
+  if (/\bVuelos?\s+B\+(?:\s|-|$)/i.test(text)) return 'B+';
+  if (/\bVuelos?\s+B(?:\s+-|\s+en\s+cualquier|\s+Cabina|\s*$)/i.test(text)) return 'B';
+  if (/\bVuelos?\s+E(?:\s+-|\s+en\s+cualquier|\s+Cabina|\s*$)/i.test(text)) return 'E';
+  return null;
+}
+
+function cleanPdfAnnotLabel(raw) {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/[\x00\ufeff]/g, '')
+    .replace(/^þÿ/, '')
+    .replace(/\\\(/g, '(')
+    .replace(/\\\)/g, ')')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function resolvePdfDestToPage(pdfDoc, dest) {
+  try {
+    let destArr = dest;
+    if (typeof dest === 'string') {
+      destArr = await pdfDoc.getDestination(dest);
+    }
+    if (!Array.isArray(destArr) || !destArr.length) return null;
+    const ref = destArr[0];
+    if (typeof ref === 'number') return ref + 1;
+    if (ref && typeof ref === 'object') {
+      const idx = await pdfDoc.getPageIndex(ref);
+      return idx + 1;
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function getPageTextAndLinks(pdfDoc, pageNum) {
+  const page = await pdfDoc.getPage(pageNum);
+  const [tc, annots] = await Promise.all([page.getTextContent(), page.getAnnotations()]);
+  const items = tc.items.map(it => ({
+    str: (it.str || '').trim(),
+    x: it.transform[4],
+    y: it.transform[5],
+    w: it.width || 0,
+    h: it.height || Math.abs(it.transform[3]) || 10
+  })).filter(it => it.str.length > 0);
+
+  const fullText = items.map(it => it.str).join(' ');
+  const links = [];
+
+  for (const an of annots) {
+    if (an.subtype !== 'Link') continue;
+    let destPage = null;
+    if (an.dest) {
+      destPage = await resolvePdfDestToPage(pdfDoc, an.dest);
+    }
+    let label = cleanPdfAnnotLabel((an.contentsObj && an.contentsObj.str) || an.contents || '');
+    if (!label && Array.isArray(an.rect) && an.rect.length === 4) {
+      const [x1, y1, x2, y2] = an.rect;
+      const minX = Math.min(x1, x2) - 4, maxX = Math.max(x1, x2) + 4;
+      const minY = Math.min(y1, y2) - 4, maxY = Math.max(y1, y2) + 4;
+      const inside = items.filter(it => {
+        const cx = it.x + it.w / 2;
+        const cy = it.y + it.h / 3;
+        return cx >= minX && cx <= maxX && cy >= minY && cy <= maxY;
+      });
+      label = inside.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+    }
+    links.push({
+      rect: an.rect,
+      destPage: destPage,
+      url: an.url || null,
+      label: label
+    });
+  }
+  return { page, items, fullText, links };
+}
+
+function registerCategoryCode(map, rawCode, cat) {
+  if (!rawCode || !cat) return;
+  const clean = rawCode.toUpperCase().replace(/\s+/g, '');
+  map[clean] = cat;
+  if (clean.includes('-') || clean.includes('/')) {
+    const parts = clean.split(/[-/]/).filter(Boolean);
+    if (parts.length === 2) {
+      map[`${parts[0]}-${parts[1]}`] = cat;
+      map[`${parts[0]}/${parts[1]}`] = cat;
+      map[`${parts[1]}-${parts[0]}`] = cat;
+      map[`${parts[1]}/${parts[0]}`] = cat;
+    }
+  }
+}
+
+function parseBcCategoriesFromItems(items) {
+  const categoryMap = {};
+  // Agrupar tokens cercanos en la misma fila horizontal
+  const sorted = items.slice().sort((a, b) => (Math.abs(b.y - a.y) > 3.5 ? b.y - a.y : a.x - b.x));
+  const mergedRows = [];
+  for (const it of sorted) {
+    let row = mergedRows.find(r => Math.abs(r.y - it.y) <= 3.5);
+    if (!row) {
+      row = { y: it.y, tokens: [] };
+      mergedRows.push(row);
+    }
+    const last = row.tokens[row.tokens.length - 1];
+    if (last && (it.x - (last.x + last.w)) < 7) {
+      const sep = (it.x - (last.x + last.w)) > 1.8 && !last.str.endsWith('-') && !it.str.startsWith('-') && it.str !== '+' ? ' ' : '';
+      last.str += sep + it.str;
+      last.w = (it.x + it.w) - last.x;
+    } else {
+      row.tokens.push({ str: it.str, x: it.x, y: it.y, w: it.w });
+    }
+  }
+
+  // Localizar la fila de encabezados de categorías (E, B, B+, BB corto, BB largo, A corto, A largo/AL, A+)
+  let headerCols = [];
+  let headerY = null;
+  for (const row of mergedRows) {
+    const cols = [];
+    for (const tk of row.tokens) {
+      const cat = normalizeCopaCategoryToken(tk.str);
+      if (cat && !cols.some(c => c.cat === cat)) {
+        cols.push({ cat, x: tk.x });
+      }
+    }
+    if (cols.length >= 4) {
+      headerCols = cols.sort((a, b) => a.x - b.x);
+      headerY = row.y;
+      break;
+    }
+  }
+  if (!headerCols.length || headerY === null) return categoryMap;
+
+  // Encontrar límite inferior de la sección DESTINOS (antes de BRINDIS o 1. Snack)
+  let bottomLimitY = 0;
+  for (const row of mergedRows) {
+    if (row.y < headerY - 10) {
+      const rowTxt = row.tokens.map(t => t.str).join(' ');
+      if (/BRINDIS\s+DE\s+BIENVENIDA|1\.\s*(?:Snack|Aperitivo|Botellita)/i.test(rowTxt)) {
+        bottomLimitY = Math.max(bottomLimitY, row.y);
+      }
+    }
+  }
+
+  // Asignar cada código IATA de destino a su columna según coordenada X
+  const ignoreWords = new Set(['BC', 'YC', 'USA', 'PTY', 'STN', 'CON', 'DEL', 'POR', 'LAS', 'LOS']);
+  for (const row of mergedRows) {
+    if (row.y >= headerY - 4 || row.y <= bottomLimitY + 2) continue;
+    for (const tk of row.tokens) {
+      const candidate = tk.str.trim().toUpperCase().replace(/[–—]/g, '-');
+      // Permitir LAS (Las Vegas) pero ignorar encabezados largos
+      if (/^[A-Z]{3}(?:[-/][A-Z]{3})?$/.test(candidate) && candidate !== 'BC' && candidate !== 'YC') {
+        let chosenCol = headerCols[0];
+        for (const col of headerCols) {
+          if (tk.x >= col.x - 22) {
+            chosenCol = col;
+          }
+        }
+        registerCategoryCode(categoryMap, candidate, chosenCol.cat);
+      }
+    }
+  }
+  return categoryMap;
+}
+
+async function buildCopaPdfIndex(pdfDoc) {
+  const index = {
+    outboundHomePage: 1,
+    inboundHomePage: pdfDoc.numPages >= 2 ? 2 : 1,
+    bcTablePage: null,
+    categoryMap: {}
+  };
+  const scanLimit = Math.min(pdfDoc.numPages, 15);
+  for (let p = 1; p <= scanLimit; p++) {
+    const page = await pdfDoc.getPage(p);
+    const tc = await page.getTextContent();
+    const items = tc.items.map(it => ({
+      str: (it.str || '').trim(),
+      x: it.transform[4],
+      y: it.transform[5],
+      w: it.width || 0
+    })).filter(it => it.str.length > 0);
+    const txt = items.map(i => i.str).join(' ');
+
+    if (/Hacia\s+d[oó]nde\s+vuelas\s+hoy/i.test(txt)) {
+      index.outboundHomePage = p;
+    } else if (/Desde\s+d[oó]nde\s+vuelas\s+hoy/i.test(txt)) {
+      index.inboundHomePage = p;
+    } else if (/CLASE\s+EJECUTIVA/i.test(txt) && (/Servicios\s+est[aá]ndar/i.test(txt) || /Categor[ií]as\s+de\s+vuelo/i.test(txt))) {
+      index.bcTablePage = p;
+      const parsed = parseBcCategoriesFromItems(items);
+      Object.assign(index.categoryMap, parsed);
+    }
+  }
+  return index;
+}
+
+function isCopaMenuPageText(txt) {
+  if (!txt) return false;
+  if (/PATR[OÓ]N\s+BC/i.test(txt) || /Qu[eé]\s+cabina\s+atiendes/i.test(txt)) return false;
+  if (/Hacia\s+d[oó]nde\s+vuelas|Desde\s+d[oó]nde\s+vuelas/i.test(txt)) return false;
+  if (/Servicios\s+est[aá]ndar\s+de\s+comidas\s+por\s+Tipos/i.test(txt)) return false;
+  return /Desayuno\s*:/i.test(txt) || /Hot\s*meal\s*:/i.test(txt) || /Opci[oó]n\s*#1/i.test(txt) || /posici[oó]n\s*210/i.test(txt);
+}
+
+async function openPdfViewer(slotNum) {
+  const pdfObj = pdfSlots[slotNum];
+  if (!pdfObj) return;
+  let bytes = pdfObj.bytes;
+  if (!bytes && pdfObj.dataUrl) {
+    bytes = dataUrlToUint8Array(pdfObj.dataUrl);
+    pdfObj.bytes = bytes;
+  }
+  if (!bytes) {
+    await restorePdfsFromIndexedDB();
+    bytes = pdfSlots[slotNum] && pdfSlots[slotNum].bytes;
+  }
+  if (!bytes) {
+    alert('Por favor vuelva a cargar el archivo PDF.');
+    return;
+  }
+
+  if (activePdfBlobUrl) {
+    URL.revokeObjectURL(activePdfBlobUrl);
+    activePdfBlobUrl = null;
+  }
+  const blob = new Blob([bytes], { type: 'application/pdf' });
+  activePdfBlobUrl = URL.createObjectURL(blob);
+
+  const titleEl = document.getElementById('pdfViewerTitle');
+  const dlEl = document.getElementById('pdfViewerDownload');
+  const modal = document.getElementById('pdfViewerModal');
+  if (titleEl) titleEl.textContent = '📄 ' + (pdfObj.name || 'Patrón de Servicio.pdf');
+  if (dlEl) {
+    dlEl.href = activePdfBlobUrl;
+    dlEl.download = pdfObj.name || 'patron_servicio.pdf';
+  }
+  if (modal) modal.classList.add('show');
+
+  if (!window.pdfjsLib) {
+    showPdfStatus('⚠️ Cargando motor interactivo PDF.js... Verifique su conexión a internet.', true);
+    return;
+  }
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  showPdfStatus('⏳ Analizando Patrón de Servicio del mes...', false);
+  try {
+    activePdfDoc = await window.pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+    activeCopaPdfIndex = await buildCopaPdfIndex(activePdfDoc);
+    activePdfPageNum = activeCopaPdfIndex.outboundHomePage || 1;
+    await renderActivePdfPage(activePdfPageNum);
+    showPdfStatus('💡 Selecciona "¿Hacia dónde?" o "¿Desde dónde?" y presiona el código del destino (ej: EZE) para autocompletar Destino, Categoría y capturar el Menú BC.', false);
+  } catch (err) {
+    console.error('Error abriendo PDF interactivo:', err);
+    showPdfStatus('Error al leer el PDF: ' + err.message, true);
+  }
+}
+
+async function renderActivePdfPage(pageNum) {
+  if (!activePdfDoc) return;
+  const myToken = ++pdfRenderToken;
+  activePdfPageNum = Math.max(1, Math.min(activePdfDoc.numPages, pageNum));
+  const ind = document.getElementById('pdfPageIndicator');
+  if (ind) ind.textContent = `${activePdfPageNum} / ${activePdfDoc.numPages}`;
+
+  const { page, fullText, links } = await getPageTextAndLinks(activePdfDoc, activePdfPageNum);
+  if (myToken !== pdfRenderToken) return;
+
+  const stageWrap = document.getElementById('pdfCanvasStage');
+  const availW = Math.max(320, (stageWrap ? stageWrap.clientWidth : window.innerWidth) - 28);
+  const baseVp = page.getViewport({ scale: 1 });
+  const cssScale = Math.min(1.6, availW / baseVp.width);
+  const dpr = Math.min(2, window.devicePixelRatio || 1.5);
+  const renderVp = page.getViewport({ scale: cssScale * dpr });
+  const cssVp = page.getViewport({ scale: cssScale });
+
+  const canvas = document.getElementById('pdfRenderCanvas');
+  const linkLayer = document.getElementById('pdfLinkLayer');
+  const pageStage = document.getElementById('pdfPageStage');
+  if (!canvas || !linkLayer || !pageStage) return;
+
+  canvas.width = Math.floor(renderVp.width);
+  canvas.height = Math.floor(renderVp.height);
+  canvas.style.width = Math.floor(cssVp.width) + 'px';
+  canvas.style.height = Math.floor(cssVp.height) + 'px';
+  pageStage.style.width = Math.floor(cssVp.width) + 'px';
+  pageStage.style.height = Math.floor(cssVp.height) + 'px';
+
+  const ctx = canvas.getContext('2d');
+  await page.render({ canvasContext: ctx, viewport: renderVp }).promise;
+  if (myToken !== pdfRenderToken) return;
+
+  linkLayer.innerHTML = '';
+  links.forEach(lnk => {
+    if (!lnk.rect || (!lnk.destPage && !lnk.url)) return;
+    const vpRect = cssVp.convertToViewportRectangle(lnk.rect);
+    const left = Math.min(vpRect[0], vpRect[2]);
+    const top = Math.min(vpRect[1], vpRect[3]);
+    const width = Math.abs(vpRect[2] - vpRect[0]);
+    const height = Math.abs(vpRect[3] - vpRect[1]);
+
+    const btn = document.createElement('div');
+    btn.title = lnk.label || (lnk.destPage ? `Ir a página ${lnk.destPage}` : '');
+    btn.style.cssText = `position:absolute; left:${left}px; top:${top}px; width:${width}px; height:${height}px; cursor:pointer; border-radius:4px; transition:background 0.15s, box-shadow 0.15s;`;
+    btn.onmouseenter = () => { btn.style.background = 'rgba(96, 192, 255, 0.22)'; btn.style.boxShadow = '0 0 0 2px #60c0ff'; };
+    btn.onmouseleave = () => { btn.style.background = 'transparent'; btn.style.boxShadow = 'none'; };
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      handlePdfInteractiveLink(lnk, fullText);
+    };
+    linkLayer.appendChild(btn);
+  });
+}
+
+function changePdfPage(delta) {
+  if (!activePdfDoc) return;
+  const next = activePdfPageNum + delta;
+  if (next >= 1 && next <= activePdfDoc.numPages) {
+    renderActivePdfPage(next);
+  }
+}
+
+function jumpToPdfRouteHome(dir) {
+  if (!activePdfDoc) return;
+  const target = dir === 'inbound'
+    ? ((activeCopaPdfIndex && activeCopaPdfIndex.inboundHomePage) || 2)
+    : ((activeCopaPdfIndex && activeCopaPdfIndex.outboundHomePage) || 1);
+  renderActivePdfPage(target);
+}
+
+async function handlePdfInteractiveLink(lnk, currentPageText) {
+  if (lnk.url && !lnk.destPage) {
+    window.open(lnk.url, '_blank');
+    return;
+  }
+  if (!lnk.destPage || !activePdfDoc) return;
+
+  const isOutboundHome = /Hacia\s+d[oó]nde\s+vuelas\s+hoy/i.test(currentPageText);
+  const isInboundHome = /Desde\s+d[oó]nde\s+vuelas\s+hoy/i.test(currentPageText);
+  const rawLabel = (lnk.label || '').toUpperCase().replace(/\s+/g, '');
+  const isAirportBtn = /^[A-Z]{3}(?:[/\-][A-Z]{3})?$/.test(rawLabel) && !['STN', 'BC', 'YC', 'AL'].includes(rawLabel);
+
+  if ((isOutboundHome || isInboundHome) && isAirportBtn) {
+    await runAutomaticCopaFlightFlow(rawLabel, isOutboundHome ? 'outbound' : 'inbound', lnk.destPage);
+  } else {
+    await renderActivePdfPage(lnk.destPage);
+  }
+}
+
+async function runAutomaticCopaFlightFlow(airportCode, direction, firstDestPage) {
+  // 1. Autocompletar Destino (PTY-EZE o EZE-PTY)
+  const routeStr = direction === 'outbound' ? `PTY-${airportCode}` : `${airportCode}-PTY`;
+  const destInput = document.getElementById('flightDest');
+  if (destInput) destInput.value = routeStr;
+
+  // 2. Determinar Categoría de Vuelo dinámicamente desde la tabla BC del PDF
+  let category = null;
+  if (activeCopaPdfIndex && activeCopaPdfIndex.categoryMap) {
+    category = activeCopaPdfIndex.categoryMap[airportCode]
+      || activeCopaPdfIndex.categoryMap[airportCode.replace('/', '-')]
+      || null;
+  }
+
+  const catInput = document.getElementById('flightCategory');
+  if (category && catInput) catInput.value = category;
+  saveLocalData();
+
+  showPdfStatus(`✈️ Vuelo ${routeStr}${category ? ' | Categoría: ' + category : ''} → Buscando menú de Clase Ejecutiva...`, false);
+
+  // 3. Navegar automáticamente por los enlaces internos del PDF hasta llegar al Menú BC
+  let currPage = firstDestPage;
+  let menuPageFound = null;
+
+  for (let hop = 0; hop < 4 && currPage; hop++) {
+    await renderActivePdfPage(currPage);
+    const info = await getPageTextAndLinks(activePdfDoc, currPage);
+
+    if (!category) {
+      const inferred = extractCategoryFromPageText(info.fullText);
+      if (inferred) {
+        category = inferred;
+        if (catInput) catInput.value = category;
+        saveLocalData();
+      }
+    }
+
+    if (isCopaMenuPageText(info.fullText)) {
+      menuPageFound = currPage;
+      break;
+    }
+
+    let nextLink = null;
+    const primaryIata = airportCode.split(/[/\-]/)[0];
+    if (/Qu[eé]\s+cabina\s+atiendes/i.test(info.fullText)) {
+      nextLink = info.links.find(l => l.destPage && /Clase\s+Ejecutiva|\(BC\)/i.test(l.label));
+    } else if (info.links.some(l => l.destPage && l.label.trim().toUpperCase() === primaryIata)) {
+      // Submenú de estaciones (ej: GUA, GYE, UIO, SAL en Clase Ejecutiva - STN-PTY)
+      nextLink = info.links.find(l => l.destPage && l.label.trim().toUpperCase() === primaryIata);
+    } else {
+      // Página de Patrón (ej: Vuelos A largo y A+, Vuelo BB largo, Vuelo E, etc.)
+      await new Promise(r => setTimeout(r, 420));
+      if (category === 'A+') {
+        nextLink = info.links.find(l => l.destPage && /^A\+/.test(l.label.trim().toUpperCase()));
+      } else if (category === 'AL') {
+        nextLink = info.links.find(l => l.destPage && /^AL\b/.test(l.label.trim().toUpperCase()));
+      }
+      if (!nextLink) {
+        // Botón redondo MENU en la esquina inferior derecha (x > 400, evitando el ícono de Licores en x < 150 y el botón Atrás a págs 1-5)
+        const rightForwardLinks = info.links.filter(l => l.destPage && l.destPage > 8 && l.destPage !== currPage && (!l.rect || l.rect[0] > 400));
+        for (const cand of rightForwardLinks) {
+          const candInfo = await getPageTextAndLinks(activePdfDoc, cand.destPage);
+          if (isCopaMenuPageText(candInfo.fullText)) {
+            nextLink = cand;
+            break;
+          }
+        }
+        if (!nextLink) {
+          nextLink = rightForwardLinks.find(l => /MENU/i.test(l.label)) || rightForwardLinks[0] || null;
+        }
+      }
+    }
+
+    if (nextLink && nextLink.destPage) {
+      currPage = nextLink.destPage;
+    } else {
+      break;
+    }
+  }
+
+  if (menuPageFound) {
+    // Si aún no teníamos categoría, extraerla del título de la página de menú
+    if (!category) {
+      const menuInfo = await getPageTextAndLinks(activePdfDoc, menuPageFound);
+      category = extractCategoryFromPageText(menuInfo.fullText) || '';
+      if (category && catInput) {
+        catInput.value = category;
+        saveLocalData();
+      }
+    }
+    const savedSlot = await capturePdfPageClaseEjecutiva(menuPageFound);
+    showPdfStatus(`✅ Destino: ${routeStr} | Categoría: ${category || 'Detectada'} | Menú Clase Ejecutiva guardado en Imagen #${savedSlot}`, false);
+  } else {
+    showPdfStatus(`ℹ️ Destino: ${routeStr}${category ? ' | Categoría: ' + category : ''}. Si estás en el menú, presiona "📸 Capturar BC".`, false);
+  }
+}
+
+function cropClaseEjecutivaFromCanvas(srcCanvas) {
+  const W = srcCanvas.width;
+  const H = srcCanvas.height;
+  const ctx = srcCanvas.getContext('2d');
+  const imgData = ctx.getImageData(0, 0, W, H).data;
+
+  const isWhite = (x, y) => {
+    const idx = (y * W + x) * 4;
+    return imgData[idx] > 244 && imgData[idx + 1] > 244 && imgData[idx + 2] > 244;
+  };
+  const isNeutralGrayPanel = (x, y) => {
+    const idx = (y * W + x) * 4;
+    const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
+    return r >= 200 && r <= 238 && g >= 200 && g <= 238 && b >= 200 && b <= 238 && Math.abs(b - r) <= 10;
+  };
+
+  // 1. Detectar la franja vertical blanca divisoria entre Clase Ejecutiva (gris izq.) y Cabina Principal (azul der.)
+  let dividerX = Math.floor(W * 0.548);
+  const scanStartX = Math.floor(W * 0.49);
+  const scanEndX = Math.floor(W * 0.60);
+  const sampleYStart = Math.floor(H * 0.15);
+  const sampleYEnd = Math.floor(H * 0.78);
+  for (let x = scanStartX; x <= scanEndX; x += 2) {
+    let whiteCount = 0, total = 0;
+    for (let y = sampleYStart; y <= sampleYEnd; y += 6) {
+      total++;
+      if (isWhite(x, y)) whiteCount++;
+    }
+    if (total > 0 && (whiteCount / total) >= 0.82) {
+      dividerX = x;
+      break;
+    }
+  }
+
+  // 2. Detectar bordes superior, inferior e izquierdo del recuadro gris de Clase Ejecutiva
+  let topY = Math.floor(H * 0.065);
+  for (let y = Math.floor(H * 0.04); y <= Math.floor(H * 0.22); y += 2) {
+    let grayHits = 0;
+    for (let x = Math.floor(W * 0.08); x <= Math.floor(W * 0.44); x += 16) {
+      if (isNeutralGrayPanel(x, y)) grayHits++;
+    }
+    if (grayHits >= 4) { topY = y; break; }
+  }
+
+  let bottomY = Math.floor(H * 0.968);
+  for (let y = Math.floor(H * 0.985); y >= Math.floor(H * 0.72); y -= 2) {
+    let grayHits = 0;
+    for (let x = Math.floor(W * 0.08); x <= Math.floor(W * 0.44); x += 16) {
+      if (isNeutralGrayPanel(x, y)) grayHits++;
+    }
+    if (grayHits >= 4) { bottomY = y; break; }
+  }
+
+  let leftX = Math.floor(W * 0.018);
+  for (let x = 2; x <= Math.floor(W * 0.12); x += 2) {
+    let grayHits = 0;
+    for (let y = topY + 20; y <= bottomY - 20; y += 20) {
+      if (isNeutralGrayPanel(x, y)) grayHits++;
+    }
+    if (grayHits >= 4) { leftX = x; break; }
+  }
+
+  const pad = Math.round(W * 0.004);
+  const cropX = Math.max(0, leftX - pad);
+  const cropY = Math.max(0, topY - pad);
+  const cropW = Math.min(W - cropX, (dividerX + pad) - cropX);
+  const cropH = Math.min(H - cropY, (bottomY + pad) - cropY);
+
+  const out = document.createElement('canvas');
+  out.width = Math.max(100, cropW);
+  out.height = Math.max(100, cropH);
+  const outCtx = out.getContext('2d');
+  outCtx.fillStyle = '#ffffff';
+  outCtx.fillRect(0, 0, out.width, out.height);
+  outCtx.drawImage(srcCanvas, cropX, cropY, cropW, cropH, 0, 0, out.width, out.height);
+  return out.toDataURL('image/jpeg', 0.88);
+}
+
+function saveCroppedMenuToAvailableSlot(dataUrl) {
+  const existingKeys = Object.keys(imageSlots).map(Number).sort((a, b) => a - b);
+  let targetSlot = existingKeys.find(k => !imageSlots[k]);
+  if (!targetSlot) {
+    targetSlot = (existingKeys.length > 0 ? Math.max(...existingKeys) : 3) + 1;
+  }
+  imageSlots[targetSlot] = dataUrl;
+  saveLocalData();
+  renderImageSlots();
+  return targetSlot;
+}
+
+async function capturePdfPageClaseEjecutiva(pageNum) {
+  const page = await activePdfDoc.getPage(pageNum);
+  const hiVp = page.getViewport({ scale: 2.2 });
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = Math.floor(hiVp.width);
+  offCanvas.height = Math.floor(hiVp.height);
+  const offCtx = offCanvas.getContext('2d');
+  await page.render({ canvasContext: offCtx, viewport: hiVp }).promise;
+  const croppedDataUrl = cropClaseEjecutivaFromCanvas(offCanvas);
+  return saveCroppedMenuToAvailableSlot(croppedDataUrl);
+}
+
+async function captureCurrentPdfMenuBC() {
+  if (!activePdfDoc || !activePdfPageNum) return;
+  const slot = await capturePdfPageClaseEjecutiva(activePdfPageNum);
+  showPdfStatus(`📸 Sección Clase Ejecutiva de la página ${activePdfPageNum} guardada en Imagen #${slot}.`, false);
+}
+
+function closePdfViewer() {
+  const modal = document.getElementById('pdfViewerModal');
+  if (modal) modal.classList.remove('show');
 }
 
 function addNewImageSlot() {
@@ -3897,6 +4730,7 @@ function init() {
   initTimeLogDragAndDrop();
   initTimeLogResizePersistence();
   loadLocalData();
+  restorePdfsFromIndexedDB();
   const savedInvert = appStoreGet('aerobass_seats_inverted');
   if (savedInvert === 'true') {
     isSeatsInverted = true;
@@ -5015,7 +5849,11 @@ setInterval(updateTimer, 1000);
 
 let currentAppZoom = 1;
 function applyAppZoom(val) {
-  currentAppZoom = Math.max(1.0, Math.min(2.5, Math.round(val * 100) / 100));
+  const prevZoom = currentAppZoom;
+  const nextZoom = Math.max(1.0, Math.min(2.5, Math.round(val * 100) / 100));
+  const centerX = (window.scrollX + window.innerWidth / 2) / prevZoom;
+  const centerY = (window.scrollY + window.innerHeight / 2) / prevZoom;
+  currentAppZoom = nextZoom;
   const app = document.getElementById('app-content');
   if (app) {
     app.style.zoom = '';
@@ -5038,6 +5876,12 @@ function applyAppZoom(val) {
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
     }
+  }
+  if (prevZoom !== nextZoom) {
+    window.scrollTo(
+      Math.max(0, centerX * nextZoom - window.innerWidth / 2),
+      Math.max(0, centerY * nextZoom - window.innerHeight / 2)
+    );
   }
   const lbl = document.getElementById('zoomLevelLabel');
   if (lbl) lbl.innerText = Math.round(currentAppZoom * 100) + '%';
@@ -5064,32 +5908,6 @@ function checkSandboxedViewerWarning() {
     if (app) app.insertBefore(banner, app.firstChild);
   }
 }
-
-// Soporte táctil de pellizco (pinch-to-zoom) solo para agrandar (100% a 250%) sin alterar el diseño
-(function initPinchZoom() {
-  let pinchStartDist = 0;
-  let pinchStartZoom = 1;
-  document.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 2) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      pinchStartDist = Math.hypot(dx, dy);
-      pinchStartZoom = currentAppZoom;
-    }
-  }, { passive: true });
-  document.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 2 && pinchStartDist > 10) {
-      const dx = e.touches[0].clientX - e.touches[1].clientX;
-      const dy = e.touches[0].clientY - e.touches[1].clientY;
-      const dist = Math.hypot(dx, dy);
-      applyAppZoom(pinchStartZoom * (dist / pinchStartDist));
-      e.preventDefault();
-    }
-  }, { passive: false });
-  document.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2) pinchStartDist = 0;
-  }, { passive: true });
-})();
 
 window.addEventListener('DOMContentLoaded', () => {
   init();
