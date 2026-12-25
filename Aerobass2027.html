@@ -1340,8 +1340,9 @@
 
   <div class="seats-section">
     <div class="seats-header" onclick="toggleSeatsGrid()" style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <div style="flex:1; display:flex; justify-content:flex-start; align-items:center; min-width:140px;">
+      <div style="flex:1; display:flex; justify-content:flex-start; align-items:center; gap: 8px; min-width:140px;">
         <button id="btnInvertSeats" type="button" onclick="event.stopPropagation(); toggleSeatInversion();" style="background: rgba(96, 192, 255, 0.15); border: 1px solid #60c0ff; color: #60c0ff; padding: 5px 12px; border-radius: 6px; font-size: 0.8em; cursor: pointer; font-weight: bold; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 0 8px rgba(96,192,255,0.2);" title="Cabina estándar: 1A a 4F (clic para invertir a 4F-1A)">🔄 Invertir Asientos</button>
+        <button id="btnSeatCountToggle" type="button" onclick="event.stopPropagation(); toggleSeatCabinSize();" style="background: rgba(96, 192, 255, 0.15); border: 1px solid #60c0ff; color: #60c0ff; padding: 5px 12px; min-width: 38px; border-radius: 6px; font-size: 0.82em; cursor: pointer; font-weight: bold; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 8px rgba(96,192,255,0.2);" title="Cabina de 16 asientos (clic para cambiar a 12 asientos)">16</button>
       </div>
       <h2 style="flex:2; text-align:center; margin:0; min-width:220px;">💺 ASIENTOS DE PASAJEROS</h2>
       <span class="toggle-visibility-btn" style="font-size: 0.75em; opacity: 0.8; color: rgb(174, 188, 212); flex: 1 1 0%; text-align: right; font-weight: normal; min-width: 100px; display: none;">👁️ Mostrar/Ocultar</span>
@@ -3260,7 +3261,7 @@ function recalculateTotals() {
     });
   });
 
-  seats.forEach(s => {
+  getActiveSeatsList().forEach(s => {
     const d = seatData[s];
     if (!d.blocked) {
       if (d.meal > 0) {
@@ -4735,6 +4736,13 @@ function init() {
   if (savedInvert === 'true') {
     isSeatsInverted = true;
   }
+  const savedCabinLimit = appStoreGet('aerobass_cabin_seat_limit');
+  if (savedCabinLimit === '12') {
+    cabinSeatLimit = 12;
+  } else {
+    cabinSeatLimit = 16;
+  }
+  updateSeatCountButtonUI();
   updateInvertButtonUI();
   recalculateTotals();
   renderSeats(); renderDrinkCounters(); updateMealBadges();
@@ -4753,9 +4761,58 @@ function init() {
 }
 
 
-// --- INVERSIÓN DE ASIENTOS (Vista 4F ➔ 1A como en Imagen 1) ---
+// --- INVERSIÓN DE ASIENTOS Y TAMAÑO DE CABINA (16 vs 12 ASIENTOS) ---
 let isSeatsInverted = false;
+let cabinSeatLimit = 16;
+const row4Seats = ['4A', '4B', '4E', '4F'];
 const seatsInvertedOrder = ['4F','4E','4B','4A','3F','3E','3B','3A','2F','2E','2B','2A','1F','1E','1B','1A'];
+
+function getActiveSeatsList() {
+  return cabinSeatLimit === 12 ? seats.filter(s => !row4Seats.includes(s)) : seats;
+}
+
+function toggleSeatCabinSize() {
+  cabinSeatLimit = (cabinSeatLimit === 16) ? 12 : 16;
+  if (cabinSeatLimit === 12) {
+    row4Seats.forEach(s => {
+      seatData[s] = {
+        name:'', pActive:false, p2Active:false, gActive:false, sActive:false, meal:0,
+        drinks1: [], drinks2: [],
+        extras:{abrigo:false, semillas:false, adItaliano:false, adCesar:false},
+        wakeup:false, blocked:false, seatComment:'',
+        circuloA: false, circuloC: false, circuloS: false
+      };
+    });
+  }
+  appStoreSet('aerobass_cabin_seat_limit', String(cabinSeatLimit));
+  updateSeatCountButtonUI();
+  updateInvertButtonUI();
+  recalculateTotals();
+  renderSeats();
+  renderDrinkCounters();
+  updateMealBadges();
+  if (typeof renderInventory === 'function') renderInventory();
+  saveLocalData();
+}
+
+function updateSeatCountButtonUI() {
+  const btn = document.getElementById('btnSeatCountToggle');
+  if (!btn) return;
+  btn.textContent = String(cabinSeatLimit);
+  if (cabinSeatLimit === 12) {
+    btn.style.background = 'rgba(42, 138, 58, 0.18)';
+    btn.style.borderColor = '#3aff5a';
+    btn.style.color = '#3aff5a';
+    btn.style.boxShadow = '0 0 10px rgba(58, 255, 90, 0.55), inset 0 0 4px rgba(58, 255, 90, 0.2)';
+    btn.setAttribute('title', 'Cabina de 12 asientos: 1A a 3F (clic para cambiar a 16 asientos)');
+  } else {
+    btn.style.background = 'rgba(96, 192, 255, 0.15)';
+    btn.style.borderColor = '#60c0ff';
+    btn.style.color = '#60c0ff';
+    btn.style.boxShadow = '0 0 8px rgba(96, 192, 255, 0.2)';
+    btn.setAttribute('title', 'Cabina de 16 asientos: 1A a 4F (clic para cambiar a 12 asientos)');
+  }
+}
 
 function toggleSeatInversion() {
   isSeatsInverted = !isSeatsInverted;
@@ -4767,20 +4824,21 @@ function toggleSeatInversion() {
 function updateInvertButtonUI() {
   const btn = document.getElementById('btnInvertSeats');
   if (!btn) return;
+  const lastSeat = cabinSeatLimit === 12 ? '3F' : '4F';
   if (isSeatsInverted) {
-    btn.innerHTML = '🔄 Vista: 4F ➔ 1A';
+    btn.innerHTML = `🔄 Vista: ${lastSeat} ➔ 1A`;
     btn.style.background = 'rgba(212, 175, 55, 0.25)';
     btn.style.borderColor = '#d4af37';
     btn.style.color = '#ffd700';
     btn.style.boxShadow = '0 0 10px rgba(212, 175, 55, 0.4)';
-    btn.setAttribute('title', 'Cabina invertida: 4F a 1A (clic para volver a 1A-4F)');
+    btn.setAttribute('title', `Cabina invertida: ${lastSeat} a 1A (clic para volver a 1A-${lastSeat})`);
   } else {
     btn.innerHTML = '🔄 Invertir Asientos';
     btn.style.background = 'rgba(96, 192, 255, 0.15)';
     btn.style.borderColor = '#60c0ff';
     btn.style.color = '#60c0ff';
     btn.style.boxShadow = '0 0 8px rgba(96, 192, 255, 0.2)';
-    btn.setAttribute('title', 'Cabina estándar: 1A a 4F (clic para invertir a 4F-1A)');
+    btn.setAttribute('title', `Cabina estándar: 1A a ${lastSeat} (clic para invertir a ${lastSeat}-1A)`);
   }
 }
 
@@ -4788,7 +4846,8 @@ function renderSeats() {
   const grid = document.getElementById('seatsGrid');
   if (!grid) return;
   grid.innerHTML = '';
-  const currentSeatOrder = isSeatsInverted ? seatsInvertedOrder : seats;
+  const baseOrder = isSeatsInverted ? seatsInvertedOrder : seats;
+  const currentSeatOrder = cabinSeatLimit === 12 ? baseOrder.filter(s => !row4Seats.includes(s)) : baseOrder;
   currentSeatOrder.forEach((s) => {
     const d = seatData[s];
     const card = document.createElement('div');
@@ -5000,8 +5059,8 @@ function updateMealBadges() {
 }
 function getMealUsed(option) {
   let used = 0;
-  for (const s in seatData) {
-    if (seatData[s].meal === option) used++;
+  for (const s of getActiveSeatsList()) {
+    if (seatData[s] && seatData[s].meal === option) used++;
   }
   return used;
 }
@@ -5588,8 +5647,9 @@ function handleOcrJpg(input) {
 }
 
 function parseManifestText(text) {
+  const activeList = getActiveSeatsList();
   tempOcrDetected = {};
-  seats.forEach(s => tempOcrDetected[s] = "");
+  activeList.forEach(s => tempOcrDetected[s] = "");
 
   const lines = text.split('\n').map(l => l.trim()).filter(l => l.length >= 2);
   let loadedCount = 0;
@@ -5603,7 +5663,7 @@ function parseManifestText(text) {
 
     if (match) {
       const normalized = normalizeSeat(match[1]);
-      if (normalized && seats.includes(normalized)) {
+      if (normalized && activeList.includes(normalized)) {
         // Extraer el nombre de la misma línea
         let candidateName = line.replace(new RegExp(match[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').trim();
         let cleaned = cleanPassengerName(candidateName);
@@ -5633,10 +5693,11 @@ function showOcrModal(detectedCount) {
   const grid = document.getElementById('ocrSeatsPreviewGrid');
   if (!modal || !grid) return;
 
-  summary.innerHTML = `<strong>${detectedCount}</strong> de 16 pasajeros reconocidos automáticamente. Puedes verificar o corregir los nombres antes de aplicarlos a la cabina:`;
+  const activeList = getActiveSeatsList();
+  summary.innerHTML = `<strong>${detectedCount}</strong> de ${activeList.length} pasajeros reconocidos automáticamente. Puedes verificar o corregir los nombres antes de aplicarlos a la cabina:`;
   
   grid.innerHTML = '';
-  seats.forEach(s => {
+  activeList.forEach(s => {
     const val = tempOcrDetected[s] || "";
     const isDetected = val.trim().length > 0;
     const item = document.createElement('div');
@@ -5661,7 +5722,7 @@ function closeOcrModal() {
 
 function applyOcrResults() {
   let appliedCount = 0;
-  seats.forEach(s => {
+  getActiveSeatsList().forEach(s => {
     const input = document.getElementById(`ocrInput_${s}`);
     if (input) {
       const val = input.value.trim();
